@@ -25,33 +25,44 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
+          cache: maven
 
-      - name: Locate Maven Project
-        id: locate
+      - name: Install Unzip
+        run: sudo apt-get install -y unzip
+
+      - name: Extract Plugin Source
         run: |
-          POM=$(find . -name pom.xml -not -path './.git/*' -print -quit)
-
-          if [ -z "$POM" ]; then
-            echo "ERROR: No pom.xml found!"
-            find . -maxdepth 4 -type f | head -100
+          if [ ! -f VoltaireLogin.zip ]; then
+            echo "ERROR: VoltaireLogin.zip not found!"
+            ls -la
             exit 1
           fi
 
-          echo "Found Maven project: $POM"
-          echo "pom=$POM" >> "$GITHUB_OUTPUT"
+          mkdir -p extracted
+          unzip -o VoltaireLogin.zip -d extracted
+
+      - name: Verify Maven Project
+        run: |
+          find extracted -name pom.xml
+          test -f extracted/SimpleLogin/pom.xml
 
       - name: Build Plugin
         run: |
-          mvn -f "${{ steps.locate.outputs.pom }}" \
+          mvn -f extracted/SimpleLogin/pom.xml \
             --batch-mode \
             --no-transfer-progress \
             clean package
 
-      - name: Upload JAR
+      - name: Verify Build
+        run: |
+          echo "Checking generated JAR..."
+          ls -lh extracted/SimpleLogin/target/*.jar
+          test -f extracted/SimpleLogin/target/SimpleLogin-2.1.jar
+
+      - name: Upload Plugin
         uses: actions/upload-artifact@v4
         with:
           name: VoltaireLogin
-          path: |
-            **/target/*.jar
+          path: extracted/SimpleLogin/target/SimpleLogin-2.1.jar
           if-no-files-found: error
           retention-days: 30

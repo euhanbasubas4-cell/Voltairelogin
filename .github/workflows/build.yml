@@ -1,0 +1,45 @@
+
+name: Build VoltLogin
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Extract source code
+        run: |
+          unzip -o "SimpleLogin (1).zip" -d extracted
+
+      - name: Find and build Maven project
+        run: |
+          POM=$(find extracted -name pom.xml -print -quit)
+
+          if [ -z "$POM" ]; then
+            echo "ERROR: pom.xml not found!"
+            find extracted -maxdepth 5 -type f
+            exit 1
+          fi
+
+          echo "Found Maven project: $POM"
+          mvn -f "$POM" clean package
+
+      - name: Upload plugin JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: SimpleLogin
+          path: extracted/**/target/*.jar
+          if-no-files-found: error

@@ -20,31 +20,21 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      - name: Extract Source
+        run: |
+          mkdir -p extracted
+          unzip -o VoltaireLogin.zip -d extracted
+
+      - name: Verify Project
+        run: |
+          test -f extracted/SimpleLogin/pom.xml
+          echo "Maven project found!"
+
       - name: Set Up Java 25
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '25'
-          cache: maven
-
-      - name: Install Unzip
-        run: sudo apt-get install -y unzip
-
-      - name: Extract Plugin Source
-        run: |
-          if [ ! -f VoltaireLogin.zip ]; then
-            echo "ERROR: VoltaireLogin.zip not found!"
-            ls -la
-            exit 1
-          fi
-
-          mkdir -p extracted
-          unzip -o VoltaireLogin.zip -d extracted
-
-      - name: Verify Maven Project
-        run: |
-          find extracted -name pom.xml
-          test -f extracted/SimpleLogin/pom.xml
 
       - name: Build Plugin
         run: |
@@ -53,16 +43,15 @@ jobs:
             --no-transfer-progress \
             clean package
 
-      - name: Verify Build
+      - name: Verify JAR
         run: |
-          echo "Checking generated JAR..."
-          ls -lh extracted/SimpleLogin/target/*.jar
-          test -f extracted/SimpleLogin/target/SimpleLogin-2.1.jar
+          ls -lh extracted/SimpleLogin/target/
+          find extracted/SimpleLogin/target -maxdepth 1 -name "*.jar"
 
       - name: Upload Plugin
         uses: actions/upload-artifact@v4
         with:
           name: VoltaireLogin
-          path: extracted/SimpleLogin/target/SimpleLogin-2.1.jar
+          path: extracted/SimpleLogin/target/*.jar
           if-no-files-found: error
           retention-days: 30
